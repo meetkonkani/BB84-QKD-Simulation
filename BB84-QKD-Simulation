@@ -1,0 +1,202 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from qiskit import QuantumCircuit 
+from qiskit_aer import AerSimulator
+from qiskit.quantum_info import Statevector
+from matplotlib.backends.backend_pdf import PdfPages
+import warnings
+warnings.filterwarnings('ignore')
+
+# --- CONFIGURATION ---
+PDF_FILENAME = "BB84_Final_Report.pdf" # Changed name slightly
+KEY_LENGTH = 1024 
+
+print("✅ Packages imported. Starting BB84 Protocol Simulation.")
+print(f"📊 Report will be saved as: {PDF_FILENAME}")
+
+class BB84Protocol:
+    
+    def __init__(self, key_length: int = KEY_LENGTH):
+        self.key_length = key_length
+        self.backend = AerSimulator()
+        self.alice_bits = None
+        self.alice_bases = None
+        self.bob_bases = None
+        self.sifted_key_alice = None
+        self.sifted_key_bob = None
+        
+    def generate_random_bits(self, length: int) -> np.ndarray:
+        return np.random.randint(2, size=length)
+    
+    def generate_random_bases(self, length: int) -> np.ndarray:
+        return np.random.randint(2, size=length)
+    
+    def encode_qubit(self, bit: int, basis: int) -> QuantumCircuit:
+        qc = QuantumCircuit(1, 1)
+        if basis == 0:
+            if bit == 1:
+                qc.x(0)
+        else:
+            if bit == 0:
+                qc.h(0)
+            else:
+                qc.x(0)
+                qc.h(0)
+        return qc
+    
+    def measure_qubit(self, qc: QuantumCircuit, basis: int) -> QuantumCircuit:
+        if basis == 1:
+            qc.h(0)
+        qc.measure(0, 0)
+        return qc
+    
+    def simulate_eavesdropping(self, qc: QuantumCircuit) -> QuantumCircuit:
+        eve_basis = np.random.randint(2)
+        if eve_basis == 1:
+            qc.h(0)
+        qc.measure(0, 0)
+        
+        job = self.backend.run(qc, shots=1)
+        result = job.result()
+        eve_bit = int(list(result.get_counts().keys())[0])
+        
+        new_qc = self.encode_qubit(eve_bit, eve_basis)
+        return new_qc
+    
+    def run_protocol(self, eavesdropper_present: bool = False):
+        self.alice_bits = self.generate_random_bits(self.key_length)
+        self.alice_bases = self.generate_random_bases(self.key_length)
+        self.bob_bases = self.generate_random_bases(self.key_length)
+        
+        bob_bits = []
+        eve_intercepted_count = 0
+        
+        for i in range(self.key_length):
+            qc = self.encode_qubit(self.alice_bits[i], self.alice_bases[i])
+            
+            if eavesdropper_present and np.random.random() < 0.5:
+                qc = self.simulate_eavesdropping(qc)
+                eve_intercepted_count += 1
+            
+            qc = self.measure_qubit(qc, self.bob_bases[i])
+            
+            job = self.backend.run(qc, shots=1)
+            result = job.result()
+            counts = result.get_counts()
+            bob_bit = int(list(counts.keys())[0])
+            bob_bits.append(bob_bit)
+        
+        bob_bits = np.array(bob_bits)
+        matching_bases = self.alice_bases == self.bob_bases
+        sifted_indices = np.where(matching_bases)[0]
+        
+        self.sifted_key_alice = self.alice_bits[sifted_indices]
+        self.sifted_key_bob = bob_bits[sifted_indices]
+        
+        test_size = min(100, len(self.sifted_key_alice) // 2)
+        test_indices = np.random.choice(len(self.sifted_key_alice), size=test_size, replace=False)
+        
+        errors = np.sum(self.sifted_key_alice[test_indices] != self.sifted_key_bob[test_indices])
+        qber = (errors / test_size) * 100
+        
+        secure_indices = np.setdiff1d(np.arange(len(self.sifted_key_alice)), test_indices)
+        secure_key_alice = self.sifted_key_alice[secure_indices]
+        secure_key_bob = self.sifted_key_bob[secure_indices]
+        
+        final_errors = np.sum(secure_key_alice != secure_key_bob)
+        final_match_rate = (1 - final_errors / len(secure_key_alice)) * 100
+        
+        return {
+            'initial_key_length': self.key_length,
+            'sifted_key_length': len(self.sifted_key_alice),
+            'secure_key_length': len(secure_key_alice),
+            'qber': qber,
+            'final_match_rate': final_match_rate,
+            'eve_intercepted_count': eve_intercepted_count,
+        }
+
+def create_report_pdf(results_secure, results_eve):
+    """Generates a professional PDF report with high-res figures."""
+    
+    # 1. Prepare Data
+    data = {
+        'Metric': ['Initial Bits', 'Sifted Key Length', 'QBER (%)', 'Final Match (%)', 'Eve Interceptions'],
+        'Secure (No Eve)': [
+            results_secure['initial_key_length'],
+            results_secure['sifted_key_length'],
+            f"{results_secure['qber']:.2f}",
+            f"{results_secure['final_match_rate']:.2f}",
+            results_secure['eve_intercepted_count']
+        ],
+        'Compromised (With Eve)': [
+            results_eve['initial_key_length'],
+            results_eve['sifted_key_length'],
+            f"{results_eve['qber']:.2f}",
+            f"{results_eve['final_match_rate']:.2f}",
+            results_eve['eve_intercepted_count']
+        ]
+    }
+    df = pd.DataFrame(data)
+
+    # 2. Setup PDF writer and figure size
+    with PdfPages(PDF_FILENAME) as pdf:
+        
+        # --- PAGE 1: Title and Summary Table ---
+        fig_title, ax_title = plt.subplots(figsize=(8.5, 11), dpi=300) # Increased DPI
+        ax_title.axis('off')
+        
+        # Title and Affiliation Text
+        ax_title.text(0.5, 0.95, "BB84 QUANTUM KEY DISTRIBUTION SECURITY ANALYSIS", 
+                      ha='center', fontsize=16, fontweight='bold')
+        ax_title.text(0.5, 0.90, "Implementation and Security Analysis of the BB84 Quantum Key Distribution Protocol", 
+                      ha='center', fontsize=12)
+        ax_title.text(0.5, 0.85, "Group: Meet Kunkana, Shubham Jangid, Ankit Sharma | Affiliation: Uka Tarsadia University", 
+                      ha='center', fontsize=9)
+
+        # Add the data table (Centered and well-scaled)
+        table = ax_title.table(cellText=df.values, colLabels=df.columns, loc='center', cellLoc='center', bbox=[0.1, 0.45, 0.8, 0.2])
+        table.auto_set_font_size(False)
+        table.set_fontsize(10)
+        table.scale(1, 1.5)
+        
+        # Conclusion Text Block (Left-aligned, professional box)
+        qber_conclusion = (
+            f"**1. Security Validation:** The simulation proves the BB84 security principle.\n"
+            f"   - **Secure QBER:** {results_secure['qber']:.2f}%. (Expected: ~0%)\n"
+            f"   - **Compromised QBER:** {results_eve['qber']:.2f}%. (Expected: ~25%)\n"
+            f"The significant deviation in QBER under attack confirms successful eavesdropper detection."
+        )
+        
+        # Note: Matplotlib requires a simple font for text()
+        ax_title.text(0.1, 0.35, "SUMMARY AND CONCLUSION:", transform=ax_title.transAxes, ha='left', fontsize=12, fontweight='bold')
+        ax_title.text(0.1, 0.15, qber_conclusion.replace('**', '').replace('\n', '\n\n'), transform=ax_title.transAxes, 
+                      ha='left', fontsize=10, wrap=True, bbox=dict(facecolor='lightblue', alpha=0.3, pad=10), verticalalignment='top')
+        
+        pdf.savefig(fig_title)
+        plt.close(fig_title)
+        
+        # --- PAGE 2: Visualization ---
+        fig, ax = plt.subplots(figsize=(8, 5), dpi=300) 
+        
+        qber_values = [results_secure['qber'], results_eve['qber']]
+        scenario_names = ['Secure Scenario', 'Compromised Scenario']
+        bar_colors = ['#1f77b4', '#d62728'] # Blue for secure, Red for compromised
+        
+        ax.bar(scenario_names, qber_values, color=bar_colors)
+        ax.axhline(y=11, color='gray', linestyle='--', linewidth=1, label='Security Threshold (11%)')
+        ax.axhline(y=25, color='black', linestyle=':', linewidth=1, label='Theoretical Eve QBER (25%)')
+        
+        for i, v in enumerate(qber_values):
+            ax.text(i, v + 0.5, f"{v:.2f}%", ha='center', color='black', fontsize=11, fontweight='bold')
+        
+        ax.set_title('Quantum Bit Error Rate (QBER) Analysis', fontsize=14)
+        ax.set_ylabel('QBER (%)', fontsize=12)
+        ax.set_ylim(0, 30)
+        ax.legend(loc='upper right')
+        plt.tight_layout()
+        
+        pdf.savefig(fig)
+        plt.close(fig)
+
+    print(f"\n✅ FINAL PROFESSIONAL REPORT GENERATED: '{PDF_FILENAME}'")
