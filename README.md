@@ -1,3 +1,56 @@
-🛡️ BB84 Quantum Key Distribution (QKD) SimulatorProject TitleImplementation and Security Analysis of the BB84 Quantum Key Distribution Protocol🚀 OverviewThis project presents a practical simulation of the BB84 Quantum Key Distribution (QKD) protocol using the Qiskit quantum computing framework. As a capstone project, it validates quantum mechanics as a foundation for secure, future-proof encryption against threats posed by quantum computers running algorithms like Shor's1.The simulation includes2:Secure key generation between two parties, Alice and Bob.Modeling of an "intercept-resend" attack by an eavesdropper, Eve.Validation of the core security principle: Eavesdropping is detectable via a significant rise in the Quantum Bit Error Rate (QBER)3.📈 Key ResultsThe simulation successfully demonstrates the protocol's security in two key scenarios:ParameterSecure Scenario (No Eve)Compromised Scenario (With Eve)Theoretical ExpectationInitial Key Length1,024 bits1,024 bitsN/ASifted Key Length$\approx 518$ bits [cite: 284]$\approx 506$ bits [cite: 284]$\approx 50\%$Calculated QBER$\approx 1.9\%$ [cite: 284]$\approx 25.1\%$ [cite: 284]$\mathbf{0\% \text{ vs } 25\%}$ConclusionKey accepted and secured.Eavesdropper detected! [cite: 294]The measured 25.1% QBER in the compromised scenario aligns perfectly with the theoretical prediction that Eve's random basis guesses will introduce an average 25% error rate4.⚙️ Methodology and ImplementationCore PrinciplesThe security relies on three foundational quantum mechanics principles5:No-Cloning Theorem: Prevents Eve from creating a copy of the unknown quantum state.Wavefunction Collapse: Measurement (by Eve) irreversibly disturbs the quantum state.Heisenberg Uncertainty: Alice and Bob detect Eve's disturbance when they compare a subset of their keys6.Tools and SetupThe project is built on the Python ecosystem and utilized the following tools:CategoryTool/FrameworkPurposeQuantum FrameworkQiskitBuilding and simulating quantum circuits[cite: 262].Simulator BackendQiskit AerSimulatorRunning fast, high-shot simulations[cite: 263].Data ProcessingNumPy, PandasGenerating random bits/bases and performing sifting/analysis.ReportingMatplotlibGenerating the final PDF report and visualizations.Running the ProjectThe simulation requires the following Python libraries:Bashpip install qiskit qiskit-aer numpy matplotlib pandas scipy
-To run the full simulation and generate the BB84_Final_Report.pdf, execute the main script:Bashpython bb84_report_generator.py
-🤝 Group Members and AffiliationThis project was completed by:NameStudent IDMeet Kunkana202203103510236 [cite: 242]Shubham Jangid202203103510026 [cite: 243]Ankit Sharma202203103510217 [cite: 244]Affiliation: Asha Tarsadia Institute of Computer Science and Technology, Uka Tarsadia University 7🔮 Future EnhancementsPotential directions for future research and development include:Error Correction: Implementing classical post-processing steps like the Cascade protocol to correct the small baseline QBER caused by natural channel noise8.Noise Modeling: Integrating Qiskit's noise models (e.g., depolarizing errors) to simulate realistic quantum channels9.Advanced Protocols: Comparing the results against the E91 entanglement-based protocol10.
+# 🛡️ BB84 Quantum Key Distribution (QKD) Simulator
+
+## Project Title
+**Implementation and Security Analysis of the BB84 Quantum Key Distribution Protocol**
+
+---
+
+## 🚀 Overview
+
+This project presents a practical **simulation of the BB84 Quantum Key Distribution (QKD) protocol** using the Qiskit quantum computing framework. As a capstone project, it validates quantum mechanics as a foundation for secure, future-proof encryption against threats posed by quantum computers running algorithms like Shor's.
+
+The simulation includes:
+* Secure key generation between two parties, **Alice** and **Bob**.
+* Modeling of an **"intercept-resend" attack** by an eavesdropper, **Eve**.
+* Validation of the core security principle: **Eavesdropping is detectable** via a significant rise in the Quantum Bit Error Rate (QBER).
+
+---
+
+## 📈 Key Results
+
+The simulation successfully demonstrates the protocol's security in two key scenarios:
+
+| Parameter | Secure Scenario (No Eve) | Compromised Scenario (With Eve) | Theoretical Expectation |
+| :--- | :--- | :--- | :--- |
+| Initial Key Length | 1,024 bits | 1,024 bits | N/A |
+| Sifted Key Length | $\approx 518$ bits | $\approx 506$ bits | $\approx 50\%$ |
+| Calculated QBER | $\approx 1.9\%$ | $\approx 25.1\%$ | $\mathbf{0\% \text{ vs } 25\%}$ |
+| Conclusion | Key accepted and secured. | **Eavesdropper detected!** |
+
+The measured **25.1% QBER** in the compromised scenario aligns perfectly with the theoretical prediction that Eve's random basis guesses will introduce an average 25% error rate.
+
+---
+
+## ⚙️ Methodology and Implementation
+
+### Core Principles
+The security relies on three foundational quantum mechanics principles:
+1.  **No-Cloning Theorem:** Prevents Eve from creating a copy of the unknown quantum state.
+2.  **Wavefunction Collapse:** Measurement (by Eve) irreversibly disturbs the quantum system.
+3.  **Heisenberg Uncertainty:** Alice and Bob detect Eve's disturbance when they compare a subset of their keys.
+
+### Tools and Setup
+The project is built on the Python ecosystem and utilized the following tools:
+
+| Category | Tool/Framework | Purpose |
+| :--- | :--- | :--- |
+| **Quantum Framework** | `Qiskit` | Building and simulating quantum circuits. |
+| **Simulator Backend** | `Qiskit AerSimulator` | Running fast, high-shot simulations. |
+| **Data Processing** | `NumPy`, `Pandas` | Generating random bits/bases and performing sifting/analysis. |
+| **Reporting** | `Matplotlib` | Generating the final PDF report and visualizations. |
+
+### Running the Project
+The simulation requires the following Python libraries:
+
+```bash
+pip install qiskit qiskit-aer numpy matplotlib pandas scipy
